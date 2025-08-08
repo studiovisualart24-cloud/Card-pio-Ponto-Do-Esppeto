@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ponto do Espeto - Cardápio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc;
+        }
+        /* Estilo para o modal de mensagem */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            text-align: center;
+            max-width: 90%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-10 w-full max-w-lg relative">
+        <!-- Título do cardápio e logotipo -->
+        <div class="text-center mb-8">
+            <img src="https://storage.googleapis.com/gcs-cbl-generative-ai-data-us-central1/uploaded%3ALogo%20ponto%20do%20espeto.jpg-9a6ded93-cbf8-4605-a2e9-e514e5f1d3df" alt="Logo Ponto do Espeto" class="w-32 h-32 mx-auto mb-4 rounded-full object-cover">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Cardápio Ponto do Espeto</h1>
+            <p class="text-gray-500 mt-2">Escolha seus espetinhos e acompanhamentos favoritos!</p>
+        </div>
+
+        <!-- Seção de produtos -->
+        <div id="product-list" class="space-y-6">
+            <!-- Os produtos serão injetados aqui via JavaScript -->
+        </div>
+
+        <!-- Carrinho de compras -->
+        <div id="cart" class="mt-10 bg-gray-50 p-6 rounded-2xl shadow-inner">
+            <h2 class="text-2xl font-bold text-gray-900 mb-4">Seu Pedido</h2>
+            <div id="cart-items" class="space-y-4">
+                <!-- Os itens do carrinho serão injetados aqui via JavaScript -->
+            </div>
+            <div class="flex justify-between items-center font-bold text-lg mt-6 border-t-2 border-gray-200 pt-4">
+                <span>Total:</span>
+                <span id="cart-total">R$ 0,00</span>
+            </div>
+        </div>
+
+        <!-- Botão de finalização do pedido -->
+        <button id="checkout-button" class="mt-8 w-full py-4 px-6 bg-green-600 hover:bg-green-700 text-white text-xl font-bold rounded-xl shadow-lg transition-transform duration-200 transform hover:scale-105">
+            Finalizar Pedido
+        </button>
+    </div>
+
+    <!-- Modal de mensagem -->
+    <div id="message-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-red-600 mb-4">Carrinho Vazio!</h3>
+            <p class="text-gray-700">Por favor, adicione itens ao seu pedido antes de finalizar.</p>
+            <button onclick="closeModal()" class="mt-6 py-2 px-6 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors">
+                Entendido
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Definição dos produtos
+            const products = [
+                // Espetinhos
+                { id: 1, name: 'Espeto de Carne Bovina', price: 10.00, image: 'https://storage.googleapis.com/gcs-cbl-generative-ai-data-us-central1/uploaded%3Aespetinho-coracao-de-boi.jpg-9cf523a7-6949-42e6-bc3b-8388356ec1fc' },
+                { id: 2, name: 'Espeto de Frango com Bacon', price: 10.00, image: 'https://placehold.co/400x400/f59e0b/ffffff?text=Frango+e+Bacon' },
+                { id: 3, name: 'Espeto de Porco', price: 9.00, image: 'https://placehold.co/400x400/94a3b8/ffffff?text=Carne+de+Porco' },
+                { id: 4, name: 'Coraçãozinho de Frango', price: 10.00, image: 'https://placehold.co/400x400/475569/ffffff?text=Coraçãozinho' },
+                
+                // Acompanhamentos
+                { id: 5, name: 'Pastel de Carne', price: 3.00, image: 'https://storage.googleapis.com/gcs-cbl-generative-ai-data-us-central1/uploaded%3Ahq720%20(2).jpg-42817bea-0b8a-4082-8949-b28e027d3f0d' },
+                { id: 6, name: 'Batatas Fritas com Calabresa, Mussarela e Cheddar', price: 10.00, image: 'https://storage.googleapis.com/gcs-cbl-generative-ai-data-us-central1/uploaded%3Afreepik__the-style-is-candid-image-photography-with-natural__5305.jpg-58adb418-2080-435e-9553-399bada82d49' },
+                { id: 7, name: 'Pão de Alho Caseiro', price: 10.00, image: 'https://storage.googleapis.com/gcs-cbl-generative-ai-data-us-central1/uploaded%3Asddefault.jpg-72ee386a-73a4-4835-9b07-17cd2b15cce3' },
+                
+                // Bebidas
+                { id: 8, name: 'Refrigerante 300ml', price: 2.50, image: 'https://placehold.co/400x400/38bdf8/ffffff?text=Refrigerante' },
+            ];
+
+            // Variável para armazenar o carrinho de compras
+            let cart = [];
+
+            const productList = document.getElementById('product-list');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartTotalSpan = document.getElementById('cart-total');
+            const checkoutButton = document.getElementById('checkout-button');
+            const messageModal = document.getElementById('message-modal');
+
+            // Renderiza a lista de produtos
+            function renderProducts() {
+                productList.innerHTML = products.map(product => `
+                    <div class="flex items-center space-x-4 bg-white rounded-xl p-4 shadow-sm border border-gray-200">
+                        <img src="${product.image}" alt="${product.name}" class="w-20 h-20 object-cover rounded-xl shadow-md">
+                        <div class="flex-grow">
+                            <h3 class="text-xl font-semibold text-gray-900">${product.name}</h3>
+                            <p class="text-gray-500 font-medium">R$ ${product.price.toFixed(2)}</p>
+                        </div>
+                        <button onclick="addToCart(${product.id})" class="add-to-cart-btn bg-red-600 hover:bg-red-700 text-white font-bold p-3 rounded-full transition-transform duration-200 transform hover:scale-110">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            // Adiciona um produto ao carrinho
+            window.addToCart = (productId) => {
+                const product = products.find(p => p.id === productId);
+                if (!product) return;
+                const cartItem = cart.find(item => item.id === productId);
+                if (cartItem) {
+                    cartItem.quantity++;
+                } else {
+                    cart.push({ ...product, quantity: 1 });
+                }
+                renderCart();
+            };
+
+            // Renderiza o carrinho de compras
+            function renderCart() {
+                cartItemsContainer.innerHTML = '';
+                let total = 0;
+
+                if (cart.length === 0) {
+                    cartItemsContainer.innerHTML = '<p class="text-gray-400 text-center">Seu carrinho está vazio.</p>';
+                } else {
+                    cart.forEach(item => {
+                        const itemTotal = item.price * item.quantity;
+                        total += itemTotal;
+                        cartItemsContainer.innerHTML += `
+                            <div class="flex justify-between items-center bg-white p-3 rounded-lg shadow-sm">
+                                <div class="flex-grow">
+                                    <span class="font-medium text-gray-700">${item.name}</span>
+                                    <span class="text-gray-400"> (R$ ${item.price.toFixed(2)})</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="decreaseQuantity(${item.id})" class="text-red-500 hover:bg-red-100 p-1 rounded-full transition-colors duration-200">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                                        </svg>
+                                    </button>
+                                    <span class="font-semibold text-gray-900 w-6 text-center">${item.quantity}</span>
+                                    <button onclick="increaseQuantity(${item.id})" class="text-green-500 hover:bg-green-100 p-1 rounded-full transition-colors duration-200">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                cartTotalSpan.textContent = `R$ ${total.toFixed(2)}`;
+            }
+
+            // Aumenta a quantidade de um item no carrinho
+            window.increaseQuantity = (productId) => {
+                const cartItem = cart.find(item => item.id === productId);
+                if (cartItem) {
+                    cartItem.quantity++;
+                }
+                renderCart();
+            };
+
+            // Diminui a quantidade de um item no carrinho ou remove se a quantidade for 1
+            window.decreaseQuantity = (productId) => {
+                const cartItemIndex = cart.findIndex(item => item.id === productId);
+                if (cartItemIndex > -1) {
+                    if (cart[cartItemIndex].quantity > 1) {
+                        cart[cartItemIndex].quantity--;
+                    } else {
+                        cart.splice(cartItemIndex, 1);
+                    }
+                }
+                renderCart();
+            };
+
+            // Função para mostrar o modal
+            function showModal(message) {
+                const modalText = messageModal.querySelector('p');
+                modalText.textContent = message;
+                messageModal.style.display = 'flex';
+            }
+
+            // Função para fechar o modal
+            window.closeModal = () => {
+                messageModal.style.display = 'none';
+            };
+
+
+            // Evento para finalizar o pedido
+            checkoutButton.addEventListener('click', () => {
+                if (cart.length === 0) {
+                    showModal('Seu carrinho está vazio. Adicione itens para finalizar o pedido.');
+                    return;
+                }
+
+                // Cria a mensagem para o WhatsApp
+                let orderDetails = 'Olá! Gostaria de fazer o seguinte pedido:\n\n';
+                let total = 0;
+                cart.forEach(item => {
+                    orderDetails += `${item.quantity}x ${item.name} - R$ ${(item.price * item.quantity).toFixed(2)}\n`;
+                    total += item.price * item.quantity;
+                });
+                orderDetails += `\nTotal: R$ ${total.toFixed(2)}`;
+
+                // Codifica a mensagem para a URL
+                const whatsappMessage = encodeURIComponent(orderDetails);
+                
+                // Número de telefone para onde o pedido será enviado
+                const phoneNumber = '5531974019948'; // Mude para o seu número de WhatsApp
+
+                // Cria o link do WhatsApp
+                const whatsappUrl = `https://api.whatsapp.com/send?phone=${phoneNumber}&text=${whatsappMessage}`;
+
+                // Abre o link em uma nova aba
+                window.open(whatsappUrl, '_blank');
+            });
+
+            // Chama as funções para renderizar a interface inicial
+            renderProducts();
+            renderCart();
+        });
+    </script>
+</body>
+</html>
